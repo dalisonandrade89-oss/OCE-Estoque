@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OCE · Ocupação de Estoque</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--tx:#1b2433;--mu:#667085;--bd:#e3e7ee;--b:#0a84c6;--g:#4fb06d;--nv:#1f3864;--r:#c0392b;--am:#b7791f;--gn:#2e8b57}
+[data-t=dark]{--bg:#0f141c;--card:#18202c;--tx:#e8edf5;--mu:#98a2b3;--bd:#2a3444;--nv:#9db8e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 "Segoe UI",system-ui,Arial,sans-serif;border-top:4px solid;border-image:linear-gradient(90deg,var(--b),var(--g)) 1}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 22px;background:var(--card);border-bottom:1px solid var(--bd)}
+h1{margin:0;font-size:20px}h1 b{letter-spacing:.5px}h1 span{font-weight:400}.sub{font-size:12px;color:var(--mu)}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 12px}
+button{cursor:pointer;font-weight:600}button.p{background:var(--b);border-color:var(--b);color:#fff}button:hover{filter:brightness(.95)}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:14px 22px;padding:12px 16px;background:var(--card);border:1px solid var(--bd);border-radius:8px}
+.bar label{display:flex;flex-direction:column;font-size:11px;color:var(--mu);gap:3px}.bar input[type=number]{width:70px}
+main{padding:0 22px 30px;display:grid;gap:14px}.row{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px}
+.hero{grid-template-columns:minmax(260px,340px) 1fr}.big{background:linear-gradient(135deg,var(--b),var(--g));color:#fff;border:0;display:flex;flex-direction:column;justify-content:center}
+.big .n{font-size:54px;font-weight:700;line-height:1}.big small{opacity:.92;display:block;margin-top:8px}
+.hl{margin:0;padding-left:18px}.hl li{margin:5px 0}.k{grid-template-columns:repeat(4,1fr)}
+.kpi{border-left:4px solid var(--b)}.kpi.g{border-left-color:var(--g)}.kpi.a{border-left-color:var(--am)}.kpi.r{border-left-color:var(--r)}
+.kpi .l{font-size:12px;color:var(--mu)}.kpi .v{font-size:28px;font-weight:700}.kpi .d{font-size:12px;color:var(--mu)}
+.ch{grid-template-columns:1fr 1fr}.cv{position:relative;height:300px}h3{margin:0 0 2px;font-size:15px}.hint{font-size:12px;color:var(--mu);margin-bottom:8px}
+table{width:100%;border-collapse:collapse}th,td{padding:7px 10px;text-align:center;border-bottom:1px solid var(--bd)}
+th{background:var(--nv);color:#fff;cursor:pointer;font-size:12px;user-select:none}[data-t=dark] th{color:#0f141c}tr.t td{font-weight:700;background:var(--bg)}
+.pill{display:inline-block;min-width:64px;padding:2px 8px;border-radius:10px;font-weight:600;font-size:12px}
+.ok{background:#d6f0e0;color:#1d6b43}.a{background:#fdebb8;color:#8a5a00}.c{background:#f8cdc7;color:#9c1c10}
+.up{color:var(--gn);font-weight:600}.dn{color:var(--r);font-weight:600}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1b2433;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:9}
+.empty{padding:40px;text-align:center;color:var(--mu)}footer{text-align:center;font-size:11px;color:var(--mu);padding-bottom:20px}
+@media(max-width:900px){.hero,.ch{grid-template-columns:1fr}.k{grid-template-columns:1fr 1fr}}
+@media print{header button,.bar,#toast{display:none}}
+#bn{margin:14px 22px 0;padding:10px 16px;border-radius:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:600}
+#bn.r{background:#f8cdc7;color:#9c1c10;border:1px solid #e59a90}#bn.a{background:#fdebb8;color:#8a5a00;border:1px solid #e6c765}#bn.g{background:#d6f0e0;color:#1d6b43;border:1px solid #9fd3b4}
+#bn button{font-size:12px;padding:4px 10px;color:#1b2433}#bn span{flex:1;min-width:260px}dialog{border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);max-width:580px}footer a{color:var(--b)}
+</style></head><body>
+<header><div><h1><b>OCE</b> <span>(Ocupação de Estoque)</span></h1><div class="sub" id="sub"></div></div>
+<div><input type="file" id="f" accept=".xls,.xlsx,.csv" hidden><button class="p" id="imp">Importar Posições vazias</button>
+<button id="cp">Copiar resumo</button> <button id="csv">Exportar CSV</button> <button id="th">Tema</button></div></header>
+<div id="bn"></div>
+<div class="bar"><label>Semana<select id="sel"></select></label>
+<label>Atenção (%)<input type="number" id="att" min="1" max="100"></label><label>Crítico (%)<input type="number" id="crit" min="1" max="100"></label>
+<button id="cap">Editar livres da semana</button><button id="tot">Atualizar total de endereços</button><button id="del">Excluir semana</button><button id="rst">Restaurar base original</button><button id="dl">Baixar JSON</button><button id="op">Abrir JSON</button><input type="file" id="jf" accept=".json" hidden></div>
+<main id="m"></main><footer><a href="#" id="vr"></a> · dados em ocupacao_dados.json (se conectado) e neste navegador · leitura de Excel e gráficos via CDN cdnjs</footer><dialog id="vd"></dialog><div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const T=[[266,562,583,596,673,595,578,601,664,669,714,705,688,368,138,582,657,638,673,535,433,341,244],[266,562,583,596,673,595,578,601,664,669,714,705,688,368,186,582,657,638,673,535,433,341,244],[108,551,592,566,714,580,528,604,577,580,600,605,605,335,235,656,645,635,658,527,425,331,214]],H=[["2026-01-05",0,[2,0,5,6,80,2,25,21,0,2,1,7,4,5,1,3,2,3,3,0,0,0,1]],["2026-01-12",0,[2,0,5,6,80,2,25,21,0,2,1,7,4,5,1,3,2,3,3,0,0,0,1]],["2026-01-19",0,[2,0,5,6,80,2,25,21,0,2,1,7,4,5,1,3,2,3,3,0,0,0,1]],["2026-01-26",0,[2,0,5,6,80,2,25,21,0,2,1,7,4,5,1,3,2,3,3,0,0,0,1]],["2026-02-03",0,[0,10,4,10,64,5,15,17,15,11,8,12,8,7,3,12,24,7,10,2,1,2,18]],["2026-02-09",0,[3,6,0,11,21,0,13,6,2,3,1,0,5,3,3,4,6,3,6,3,1,4,17]],["2026-02-18",0,[5,1,1,2,10,3,9,8,1,1,3,4,2,1,4,0,2,0,1,4,1,0,6]],["2026-02-23",0,[3,4,7,3,5,6,12,6,3,2,5,4,3,2,0,0,1,0,2,0,0,0,12]],["2026-03-02",0,[4,5,10,6,10,8,7,12,11,4,5,6,1,3,1,12,10,7,1,0,0,2,6]],["2026-03-09",0,[4,8,7,7,2,9,18,11,13,22,10,7,5,4,3,6,5,9,11,14,4,0,6]],["2026-03-16",0,[2,10,13,10,5,15,23,15,23,15,18,10,14,10,7,11,16,12,7,4,3,4,7]],["2026-03-23",0,[2,17,25,27,3,21,28,21,30,24,19,26,16,16,7,5,2,3,1,2,0,1,3]],["2026-03-30",0,[4,25,27,28,10,28,33,33,38,23,16,22,11,6,8,4,5,3,1,1,0,0,9]],["2026-04-06",1,[4,29,32,31,11,34,39,36,40,32,27,37,3,8,71,4,2,1,1,2,2,1,0]],["2026-04-13",1,[5,31,6,19,13,33,43,36,9,41,7,3,9,11,73,3,3,4,1,2,3,1,1]],["2026-04-20",1,[5,15,13,13,14,37,48,41,22,10,11,6,8,11,42,5,5,7,6,2,0,1,7]],["2026-04-27",1,[7,21,24,13,17,40,39,39,11,11,30,10,6,13,11,10,5,3,2,3,4,1,7]],["2026-05-04",1,[6,37,35,22,19,47,41,42,12,17,36,13,12,10,26,17,9,7,5,6,7,3,8]],["2026-05-11",1,[7,44,38,30,39,56,57,48,12,21,28,8,13,6,12,13,20,14,12,1,2,3,11]],["2026-05-19",1,[9,44,35,37,37,42,51,45,6,4,17,7,10,5,10,16,25,20,13,2,1,2,13]],["2026-05-25",1,[13,55,42,46,40,45,56,52,13,19,27,18,19,7,12,23,36,21,14,6,5,7,19]],["2026-06-01",1,[9,62,47,49,47,55,66,58,32,15,29,0,4,0,18,23,34,15,12,8,4,3,17]],["2026-06-08",1,[14,53,39,52,46,56,67,53,11,27,37,32,40,16,17,16,27,21,10,3,6,7,13]],["2026-06-16",1,[15,38,35,62,55,34,81,57,19,31,47,35,43,17,3,20,29,18,10,7,2,14,15]],["2026-06-22",2,[19,37,33,61,54,38,76,60,30,45,48,39,34,7,6,22,25,12,14,2,1,5,18]],["2026-07-06",2,[17,36,7,32,53,46,198,93,55,51,52,37,53,24,14,34,53,39,34,9,11,29,17]],["2026-07-14",2,[18,38,19,35,51,58,205,97,55,60,62,42,51,32,17,54,59,36,31,11,6,26,19]],["2026-07-20",2,[18,42,23,37,51,62,208,99,63,67,64,47,62,34,18,66,61,45,39,18,39,26,21]],["2026-07-27",2,[22,45,38,42,53,64,209,106,67,75,76,63,75,39,21,82,70,59,54,17,11,42,22]],["2026-08-03",2,[14,53,54,52,59,73,204,105,76,89,82,66,84,39,26,88,72,50,47,7,16,62,29]],["2026-08-10",2,[15,65,62,45,63,75,215,113,82,90,93,71,83,41,25,92,77,43,69,39,39,68,32]],["2026-08-17",2,[16,72,73,50,72,80,218,125,96,102,94,86,89,19,19,96,81,54,64,35,36,67,31]],["2026-08-24",2,[16,80,79,54,86,93,221,128,98,108,113,101,95,22,29,119,92,63,86,42,44,79,33]],["2026-08-31",2,[16,82,72,47,79,98,237,162,95,111,124,107,103,25,27,121,104,69,103,52,41,58,31]],["2026-09-08",2,[17,84,83,56,82,104,205,160,75,114,127,113,85,29,31,127,115,81,101,52,43,90,33]],["2026-09-14",2,[18,91,86,61,80,113,187,163,90,117,136,116,42,26,34,131,121,90,100,54,46,92,90]],["2026-09-22",2,[18,100,98,66,83,129,192,167,104,122,155,122,50,30,42,142,135,109,112,67,48,94,94]],["2026-09-28",2,[19,105,105,68,85,144,171,171,116,126,165,107,32,27,44,151,140,106,107,49,43,99,98]],["2026-10-05",2,[20,72,57,43,29,78,140,50,62,67,91,62,32,0,101,57,70,68,63,9,41,52,69]],["2026-10-19",2,[20,132,125,91,87,158,181,235,111,126,162,99,45,38,107,108,154,138,143,60,50,96,73]],["2026-10-26",2,[19,132,125,106,91,171,187,157,127,132,168,109,57,44,111,110,134,139,118,69,49,56,108]],["2026-11-03",2,[20,141,131,109,92,175,190,166,140,135,176,118,56,47,112,83,109,121,103,43,35,13,110]],["2026-11-09",2,[21,144,132,109,120,144,194,169,148,140,154,112,65,48,109,73,120,132,118,55,50,37,112]],["2026-11-30",2,[21,147,143,131,128,156,208,183,137,132,101,103,71,53,96,81,94,132,126,67,52,91,107]]];
+const $=s=>document.querySelector(s),N=23,sum=a=>a.reduce((x,y)=>x+y,0),fmt=n=>n.toLocaleString('pt-BR');
+const pc=x=>(x*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%',sg=x=>(x>0?'+':'')+fmt(x);
+const APP={version:'1.2.0',date:'2026-12-01',changes:[
+{v:'1.2.0',d:'2026-12-01',i:['Corrigido: “Editar livres da semana” agora edita a quantidade de endereços LIVRES por rua (antes exibia o total de endereços).','Novo botão “Atualizar total de endereços”: altera a capacidade das ruas (mudança física do estoque), aplicada à semana selecionada e às posteriores.','Validação: livres não pode ser maior que o total da rua.']},
+{v:'1.1.0',d:'2026-11-30',i:['Dados gravados em arquivo .json (ocupacao_dados.json) na pasta do app, com gravação automática após cada importação (Chrome/Edge).','Aviso visual no topo: vermelho = sem JSON conectado, amarelo = reconectar, verde = gravando.','Botões Conectar JSON, Criar JSON, Baixar JSON e Abrir JSON (plano B para qualquer navegador).','Versão e histórico de versões no rodapé.']},
+{v:'1.0.0',d:'2026-11-30',i:['Versão inicial: importação de Posições vazias, dashboard por rua, histórico de 44 semanas, exportação CSV e resumo para e-mail.']}]};
+const dB=i=>i.split('-').reverse().join('/'),KEY='oce_v1';let ch=[],sel,sk=0,sd=1;
+function seed(){const w={};H.forEach(([d,t,l])=>w[d]={t:T[t],l});return{weeks:w,att:85,crit:90}}
+let S=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.weeks)return s}catch(e){}return seed()})();
+const save=()=>{S.ts=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não foi possível salvar no navegador.')}wr()};
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',4500)}
+function ag(d){const w=S.weeks[d],L=w.l,T=w.t,O=T.map((t,i)=>t-L[i]),sT=sum(T),sL=sum(L);return{d,T,L,O,sT,sL,sO:sT-sL,p:sT?(sT-sL)/sT:0}}
+const st=p=>p>=S.crit/100?'c':p>=S.att/100?'a':'ok',stn={c:'Crítico',a:'Atenção',ok:'OK'};
+function ctx(){const ds=Object.keys(S.weeks).sort();if(!ds.length)return null;if(!S.weeks[sel])sel=ds[ds.length-1];
+ const i=ds.indexOf(sel),lim=new Date(Date.parse(sel)-28*864e5).toISOString().slice(0,10),md=ds.filter(x=>x<=lim).pop();
+ return{ds,c:ag(sel),p:i>0?ag(ds[i-1]):null,m:md?ag(md):null}}
+const dl=(a,b,f)=>b?`<span class="${a-b>0?'up':a-b<0?'dn':''}">${f(a,b)}</span>`:'—';
+function words(X){const{c,p}=X,rows=c.L.map((l,i)=>({r:i+1,v:p?l-p.L[i]:0})),oc=rows.filter(x=>x.v<0).sort((a,b)=>a.v-b.v).slice(0,3),li=rows.filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,3),
+ f=a=>a.length?a.map(x=>`Rua ${x.r} (${sg(x.v)})`).join(', '):'nenhuma',s=c.O.map((o,i)=>c.T[i]?o/c.T[i]:0),mx=s.indexOf(Math.max(...s)),
+ na=s.filter(x=>st(x)=='a').length,nc=s.filter(x=>st(x)=='c').length,vs=p?` vs. ${dB(p.d)}`:'';
+ return[`Endereços livres: ${fmt(c.sL)}${p?` (${sg(c.sL-p.sL)}${vs})`:''}${X.m?`, ${sg(c.sL-X.m.sL)} vs. ${dB(X.m.d)} (~1 mês)`:''}.`,
+ `Ocupação geral: ${pc(c.p)}${p?` (${sg(Math.round((c.p-p.p)*1000)/10)} p.p.${vs})`:''}.`,
+ `Ruas que mais ocuparam espaço${vs}: ${f(oc)}.`,`Ruas que mais liberaram espaço${vs}: ${f(li)}.`,
+ `Atenção (≥${S.att}%): ${na} ruas · Críticas (≥${S.crit}%): ${nc} ruas · Mais ocupada: Rua ${mx+1} (${pc(s[mx])}).`]}
+function render(){const X=ctx(),m=$('#m');ch.forEach(c=>c.destroy());ch=[];
+ if(!X){m.innerHTML='<div class="card empty">Nenhuma semana registrada. Clique em <b>Importar Posições vazias</b>.</div>';$('#sel').innerHTML='';$('#sub').textContent='Sem dados';return}
+ const{ds,c,p,m:mo}=X;$('#sel').innerHTML=ds.slice().reverse().map(d=>`<option value="${d}"${d==sel?' selected':''}>${dB(d)}</option>`).join('');
+ $('#att').value=S.att;$('#crit').value=S.crit;$('#sub').textContent=`Dados até ${dB(ds[ds.length-1])} · ${ds.length} semanas registradas · exibindo ${dB(sel)}`;
+ const w=words(X),pp=p?(c.p-p.p)*100:0,K=(l,v,d,k='')=>`<div class="card kpi ${k}"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`,
+ dv=(a,b)=>b?dl(a,b,(x,y)=>sg(x-y)+' vs. '+dB(b===p?p.d:'')):'';
+ const dd=(k,pk)=>p?`${sg(c[k]-p[k])} vs. ${dB(p.d)}`:'—',nCA=c.O.filter((o,i)=>st(c.T[i]?o/c.T[i]:0)!='ok').length;
+ m.innerHTML=`<div class="row hero"><div class="card big"><div class="n">${pc(c.p)}</div><small>de ocupação dos endereços · ${dB(sel)}</small><small>${fmt(c.sO)} ocupados de ${fmt(c.sT)}</small></div>
+ <div class="card"><h3>Destaques da semana</h3><ul class="hl">${w.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+ <div class="row k">${K('Total de endereços',fmt(c.sT),dd('sT'))}${K('Endereços ocupados',fmt(c.sO),dd('sO'))}${K('Endereços livres',fmt(c.sL),dd('sL')+(mo?` · ${sg(c.sL-mo.sL)} vs. ${dB(mo.d)}`:''),'g')}${K('Ruas em atenção/críticas',nCA,`limites ${S.att}% / ${S.crit}%`,nCA?'a':'g')}</div>
+ <div class="row ch"><div class="card"><h3>Endereços por rua</h3><div class="hint">Ocupados x livres na semana exibida</div><div class="cv"><canvas id="c1"></canvas></div></div>
+ <div class="card"><h3>Evolução dos endereços livres</h3><div class="hint">Todas as semanas registradas · clique em um ponto para exibir a semana</div><div class="cv"><canvas id="c2"></canvas></div></div></div>
+ <div class="card"><h3>Ocupação por rua</h3><div class="hint">Clique no cabeçalho para ordenar. Variação de livres: verde = liberou espaço, vermelho = ocupou.</div><table><thead><tr>${['Rua','Total','Ocupados','Livres','% Ocupação','Var. vs. anterior','Var. vs. ~1 mês','Status'].map((h,i)=>`<th data-k="${i}">${h}</th>`).join('')}</tr></thead><tbody id="tb"></tbody></table></div>`;
+ let R=c.L.map((l,i)=>{const pr=c.T[i]?c.O[i]/c.T[i]:0;return[i+1,c.T[i],c.O[i],l,pr,p?l-p.L[i]:null,mo?l-mo.L[i]:null,pr]});
+ R.sort((a,b)=>(a[sk]-b[sk])*sd||a[0]-b[0]);const vf=v=>v==null?'—':`<span class="${v>0?'up':v<0?'dn':''}">${sg(v)}</span>`;
+ $('#tb').innerHTML=R.map(r=>`<tr><td>${r[0]}</td><td>${fmt(r[1])}</td><td>${fmt(r[2])}</td><td>${fmt(r[3])}</td><td><span class="pill ${st(r[4])}">${pc(r[4])}</span></td><td>${vf(r[5])}</td><td>${vf(r[6])}</td><td><span class="pill ${st(r[4])}">${stn[st(r[4])]}</span></td></tr>`).join('')+
+ `<tr class="t"><td>Total</td><td>${fmt(c.sT)}</td><td>${fmt(c.sO)}</td><td>${fmt(c.sL)}</td><td>${pc(c.p)}</td><td>${p?sg(c.sL-p.sL):'—'}</td><td>${mo?sg(c.sL-mo.sL):'—'}</td><td></td></tr>`;
+ document.querySelectorAll('th').forEach(t=>t.onclick=()=>{const k=+t.dataset.k;sd=sk==k?-sd:1;sk=k;render()});
+ Chart.defaults.color=getComputedStyle(document.body).getPropertyValue('--mu');Chart.defaults.font.family='Segoe UI,Arial';
+ ch.push(new Chart($('#c1'),{type:'bar',data:{labels:c.L.map((_,i)=>i+1),datasets:[{label:'Ocupados',data:c.O,backgroundColor:'#2f5597'},{label:'Livres',data:c.L,backgroundColor:'#70ad47'}]},
+  options:{maintainAspectRatio:false,scales:{x:{stacked:true,title:{display:true,text:'Rua'}},y:{stacked:true,ticks:{callback:v=>fmt(v)}}},plugins:{legend:{position:'bottom'}}}}));
+ ch.push(new Chart($('#c2'),{type:'line',data:{labels:ds.map(d=>dB(d).slice(0,5)),datasets:[{label:'Endereços livres',data:ds.map(d=>sum(S.weeks[d].l)),borderColor:'#4fb06d',backgroundColor:'#4fb06d',tension:.2,
+  pointRadius:ds.map(d=>d==sel?7:3),pointBackgroundColor:ds.map(d=>d==sel?'#c0392b':'#4fb06d')}]},
+  options:{maintainAspectRatio:false,onClick:(e,a)=>{if(a.length){sel=ds[a[0].index];render()}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmt(v)}}},plugins:{legend:{display:false}}}}))}
+async function imp(f){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true}),l=Array(N).fill(0);let n=0,bad=0;
+ for(const r of rows){const v=r[1];if(v==null||String(v).trim()==='')continue;const x=Number(v);if(!Number.isInteger(x)){if(String(v).trim().toLowerCase()!=='rua')bad++;continue}
+  if(x>=1&&x<=N){l[x-1]++;n++}else bad++}
+ if(!n)return toast('Nenhuma linha válida: a coluna B deve conter o número da Rua.');
+ const m=f.name.match(/(\d{2})(\d{2})(\d{4})/),iso0=m?`${m[3]}-${m[2]}-${m[1]}`:new Date(f.lastModified).toISOString().slice(0,10);
+ const a=prompt(`${fmt(n)} endereços livres lidos${bad?` (${bad} linhas ignoradas)`:''}.\nData da semana (dd/mm/aaaa):`,dB(iso0));if(!a)return;
+ const q=a.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!q)return toast('Data inválida. Use dd/mm/aaaa.');
+ const iso=`${q[3]}-${q[2].padStart(2,'0')}-${q[1].padStart(2,'0')}`;if(S.weeks[iso]&&!confirm(`A semana ${dB(iso)} já existe. Substituir?`))return;
+ const ds=Object.keys(S.weeks).sort(),ref=S.weeks[S.weeks[iso]?iso:ds[ds.length-1]];
+ S.weeks[iso]={t:ref?[...ref.t]:Array(N).fill(0),l};save();sel=iso;render();toast(`Semana ${dB(iso)} registrada: ${fmt(n)} livres.`)}catch(e){toast('Erro ao ler o arquivo: '+e.message)}}
+$('#imp').onclick=()=>$('#f').click();$('#f').onchange=e=>{if(e.target.files[0])imp(e.target.files[0]);e.target.value=''};
+$('#sel').onchange=e=>{sel=e.target.value;render()};
+$('#att').onchange=e=>{S.att=+e.target.value||85;save();render()};$('#crit').onchange=e=>{S.crit=+e.target.value||90;save();render()};
+$('#th').onclick=()=>{const b=document.body;b.dataset.t=b.dataset.t=='dark'?'':'dark';render()};
+const ask=(m,c)=>{const a=prompt(m,c.join(','));if(!a)return null;const v=a.split(/[,;\s]+/).filter(Boolean).map(Number);if(v.length!=N||v.some(x=>!Number.isInteger(x)||x<0)){toast('Informe exatamente 23 números inteiros (ruas 1 a 23).');return null}return v};
+$('#cap').onclick=()=>{const w=S.weeks[sel];if(!w)return;const v=ask(`Quantidade de endereços LIVRES das ruas 1 a 23 (separados por vírgula) na semana ${dB(sel)}:`,w.l);if(!v)return;
+ const k=v.findIndex((x,r)=>x>w.t[r]);if(k>=0)return toast(`Rua ${k+1}: livres (${v[k]}) maior que o total de endereços (${w.t[k]}). Atualize o total primeiro.`);w.l=v;save();render()};
+$('#tot').onclick=()=>{const ds=Object.keys(S.weeks).sort().filter(d=>d>=sel);if(!ds.length)return;
+ const v=ask(`Novo TOTAL de endereços das ruas 1 a 23 (separados por vírgula).\nSerá aplicado à semana ${dB(sel)} e às ${ds.length-1} posteriores; semanas anteriores não mudam:`,S.weeks[sel].t);if(!v)return;
+ let bad=-1;ds.forEach(d=>{const k=S.weeks[d].l.findIndex((l,r)=>l>v[r]);if(bad<0&&k>=0)bad=k});if(bad>=0)return toast(`Rua ${bad+1}: há semana com livres maior que o novo total.`);
+ ds.forEach(d=>S.weeks[d].t=[...v]);save();render();toast(`Total de endereços atualizado em ${ds.length} semana(s).`)};
+$('#del').onclick=()=>{if(S.weeks[sel]&&confirm(`Excluir a semana ${dB(sel)}?`)){delete S.weeks[sel];save();render()}};
+$('#rst').onclick=()=>{if(confirm('Descartar tudo o que foi importado e voltar à base original? (O JSON conectado também será sobrescrito.)')){S=seed();save();sel=null;render()}};
+$('#csv').onclick=()=>{const o=['Data;Rua;Total;Livres'];Object.keys(S.weeks).sort().forEach(d=>S.weeks[d].l.forEach((l,i)=>o.push(`${dB(d)};${i+1};${S.weeks[d].t[i]};${l}`)));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+o.join('\n')],{type:'text/csv'}));a.download='historico_ocupacao.csv';a.click()};
+$('#cp').onclick=()=>{const X=ctx();if(!X)return;const t=`Ocupação de estoque – ${dB(sel)}\n`+words(X).map(x=>'• '+x).join('\n'),
+ fb=()=>{const e=document.createElement('textarea');e.value=t;document.body.appendChild(e);e.select();document.execCommand('copy');e.remove();toast('Resumo copiado.')};
+ navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('Resumo copiado.'),fb):fb()};
+/* ===== arquivo JSON ===== */
+let FH=null,CS='none',LS=null;const API=!!window.showSaveFilePicker,JT=[{description:'JSON',accept:{'application/json':['.json']}}];
+const idb=(m,v)=>new Promise((ok,no)=>{const o=indexedDB.open('oce',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>no();o.onsuccess=()=>{const s=o.result.transaction('h',m=='get'?'readonly':'readwrite').objectStore('h'),r=m=='get'?s.get('fh'):s.put(v,'fh');r.onsuccess=()=>ok(r.result);r.onerror=()=>no()}});
+function toFile(){const ds=Object.keys(S.weeks).sort();return`{\n"app":"OCE","esquema":1,"salvoEm":"${S.ts||new Date().toISOString()}","limites":{"atencao":${S.att},"critico":${S.crit}},\n"semanas":{\n`+ds.map(d=>`"${d}":{"totais":[${S.weeks[d].t}],"livres":[${S.weeks[d].l}]}`).join(',\n')+'\n}\n}\n'}
+function fromFile(x){const j=JSON.parse(x);if(j.app!='OCE'||!j.semanas)throw Error('arquivo não é do OCE');const w={};
+ for(const d in j.semanas){const e=j.semanas[d],ok=a=>Array.isArray(a)&&a.length==N&&a.every(v=>Number.isFinite(v)&&v>=0);if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!ok(e.totais)||!ok(e.livres))throw Error('semana inválida: '+d);w[d]={t:e.totais,l:e.livres}}
+ return{weeks:w,att:j.limites?.atencao||85,crit:j.limites?.critico||90,ts:j.salvoEm||''}}
+async function wr(){if(!FH)return;try{if(await FH.queryPermission({mode:'readwrite'})!='granted'){CS='perm';return ban()}const w=await FH.createWritable();await w.write(toFile());await w.close();CS='ok';LS=new Date()}catch(e){CS='err'}ban()}
+function ban(){const b=$('#bn'),n=FH?FH.name:'',B=(i,t)=>`<button id="${i}">${t}</button>`,c=(k,h)=>{b.className=k;b.innerHTML=h};
+ if(!API)c('a','<span>⚠ Este navegador não grava em arquivo. Use <b>Baixar JSON</b> após cada importação e guarde o arquivo na pasta do app (use Chrome ou Edge para gravação automática).</span>');
+ else if(CS=='ok')c('g',`<span>✔ Gravando automaticamente em <b>${n}</b> · última gravação ${LS?LS.toLocaleTimeString('pt-BR'):'—'}</span>${B('b3','Trocar arquivo')}`);
+ else if(CS=='perm')c('a',`<span>⚠ <b>${n}</b> está desconectado: o Chrome pede permissão a cada abertura. Os dados estão salvos só neste navegador até reconectar.</span>${B('b2','Reconectar')}`);
+ else if(CS=='err')c('r',`<span>✖ Falha ao gravar em <b>${n}</b>. Os dados estão salvos só neste navegador.</span>${B('b2','Reconectar')}${B('b3','Trocar arquivo')}`);
+ else c('r',`<span>⚠ Nenhum arquivo .json conectado — os dados estão salvos apenas neste navegador e não serão gravados na pasta do app.</span>${B('b1','Conectar JSON')}${B('b4','Criar JSON')}`);
+ const g=i=>$('#'+i);if(g('b1'))g('b1').onclick=()=>pick(0);if(g('b3'))g('b3').onclick=()=>pick(0);if(g('b4'))g('b4').onclick=()=>pick(1);if(g('b2'))g('b2').onclick=reco}
+async function link(h,mk){try{FH=h;await idb('put',h).catch(()=>0);if(mk){await wr()}else{const j=fromFile(await(await h.getFile()).text());
+ if(S.ts&&j.ts&&S.ts>j.ts&&confirm('Os dados deste navegador são mais recentes que o arquivo.\nOK = gravar os dados do navegador no arquivo\nCancelar = carregar os dados do arquivo'))await wr();else{S=j;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}CS='ok';LS=new Date();sel=null;render()}}ban();toast('Conectado a '+h.name)}catch(e){FH=null;CS='none';ban();toast('Não foi possível conectar: '+e.message)}}
+async function pick(mk){try{const h=mk?await showSaveFilePicker({suggestedName:'ocupacao_dados.json',types:JT}):(await showOpenFilePicker({types:JT}))[0];await link(h,mk)}catch(e){if(e.name!='AbortError')toast('Erro: '+e.message)}}
+async function reco(){try{if(await FH.requestPermission({mode:'readwrite'})=='granted')await link(FH,0);else toast('Permissão negada.')}catch(e){toast('Erro: '+e.message)}}
+$('#dl').onclick=()=>{S.ts=new Date().toISOString();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toFile()],{type:'application/json'}));a.download='ocupacao_dados.json';a.click()};
+$('#op').onclick=()=>$('#jf').click();$('#jf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=fromFile(await f.text());
+ if(confirm(`Carregar ${Object.keys(j.weeks).length} semanas deste arquivo? Os dados atuais serão substituídos.`)){S=j;save();sel=null;render()}}catch(x){toast('JSON inválido: '+x.message)}};
+$('#vr').textContent=`OCE v${APP.version} · ${dB(APP.date)}`;document.title=`OCE · Ocupação de Estoque · v${APP.version}`;
+$('#vr').onclick=e=>{e.preventDefault();$('#vd').innerHTML='<h3>Histórico de versões</h3>'+APP.changes.map(c=>`<p><b>v${c.v}</b> · ${dB(c.d)}</p><ul>${c.i.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')+'<button onclick="this.parentNode.close()">Fechar</button>';$('#vd').showModal()};
+(async()=>{render();ban();if(!API)return;try{const h=await idb('get');if(h){FH=h;CS=await h.queryPermission({mode:'readwrite'})=='granted'?'ok':'perm';if(CS=='ok')await link(h,0);else ban()}}catch(e){}})();
+</script></body></html>
